@@ -37,6 +37,8 @@ import com.novian.suarawarga.ui.pengumuman.DetailPengumumanScreen
 import com.novian.suarawarga.ui.pengumuman.TambahPengumumanScreen
 import com.novian.suarawarga.ui.pengumuman.EditPengumumanScreen
 import com.novian.suarawarga.ui.pengumuman.PengumumanSayaScreen
+import com.novian.suarawarga.ui.profil.ProfilScreen
+import com.novian.suarawarga.ui.profil.EditProfilScreen
 
 object Rute {
     const val SPLASH = "splash"
@@ -52,8 +54,10 @@ object Rute {
 
     fun editPengumuman(id: Long) = "pengumuman/edit/$id"
 
-
     const val PENGUMUMAN_SAYA = "pengumuman/saya"
+
+
+    const val EDIT_PROFIL = "profil/edit"
 
     // Fitur Aduan (Shevia)
     const val TAMBAH_ADUAN = "tambah_aduan"
@@ -68,6 +72,8 @@ object Rute {
 private const val KUNCI_EMAIL_TERDAFTAR = "email_terdaftar"
 private const val KUNCI_PESAN_PENGUMUMAN = "pesan_pengumuman"
 private const val KUNCI_PESAN_DETAIL = "pesan_detail"
+
+private const val KUNCI_PESAN_PROFIL = "pesan_profil"
 
 @Composable
 fun NavGraph(navController: NavHostController = rememberNavController()) {
@@ -124,6 +130,10 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 .getStateFlow<String?>(KUNCI_PESAN_PENGUMUMAN, null)
                 .collectAsState()
 
+            val pesanProfil by entry.savedStateHandle
+                .getStateFlow<String?>(KUNCI_PESAN_PROFIL, null)
+                .collectAsState()
+
             BerandaScreen(
                 kontenAduan = { modifier ->
                     // Daftar Aduan (Shevia), tampil sebagai tab di Beranda
@@ -152,8 +162,13 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                     )
                 },
                 kontenProfil = { modifier ->
-                    ProfilSementara(
+                    ProfilScreen(
                         modifier = modifier,
+                        pesanHasil = pesanProfil,
+                        onPesanDitampilkan = {
+                            entry.savedStateHandle[KUNCI_PESAN_PROFIL] = null
+                        },
+                        onEditProfil = { navController.navigate(Rute.EDIT_PROFIL) },
                         onLogout = {
                             navController.navigate(Rute.LOGIN) {
                                 popUpTo(navController.graph.id) { inclusive = true }
@@ -272,6 +287,18 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
             PengumumanSayaScreen(
                 onKembali = { navController.popBackStack() },
                 onBukaDetail = { id -> navController.navigate(Rute.detailPengumuman(id)) }
+            )
+        }
+
+        composable(Rute.EDIT_PROFIL) {
+            EditProfilScreen(
+                onBerhasil = { pesan ->
+                    // MENGIRIM hasil ke ProfilScreen (tab di dalam Beranda)
+                    navController.getBackStackEntry(Rute.BERANDA)
+                        .savedStateHandle[KUNCI_PESAN_PROFIL] = pesan
+                    navController.popBackStack()
+                },
+                onBatal = { navController.popBackStack() }
             )
         }
     }
