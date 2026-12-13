@@ -6,24 +6,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -32,9 +25,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.novian.suarawarga.ui.komponen.BarAtas
+import com.novian.suarawarga.ui.komponen.TabFilter
+import com.novian.suarawarga.ui.komponen.TombolGaris
+import com.novian.suarawarga.ui.komponen.TombolIkon
+import com.novian.suarawarga.ui.komponen.TombolUtama
+import com.novian.suarawarga.ui.komponen.formatTanggal
+import dev.vicart.compose.material.symbols.MaterialSymbols
 import java.time.Instant
 import java.time.ZoneOffset
 
@@ -54,7 +55,7 @@ fun TambahPengumumanScreen(
     }
 
     FormPengumuman(
-        judulLayar = "Buat Pengumuman",
+        judulLayar = "Tulis pengumuman",
         teksTombol = "Terbitkan",
         sedangMenyimpan = uiState.sedangMenyimpan,
         pesanError = uiState.pesanError,
@@ -88,9 +89,12 @@ fun FormPengumuman(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(judulLayar) },
-                navigationIcon = { TextButton(onClick = onBatal) { Text("Batal") } }
+            // Ikon ✕ = batal/tutup form
+            BarAtas(
+                judul = judulLayar,
+                onKiri = onBatal,
+                ikonKiri = MaterialSymbols.CLOSE,
+                deskripsiKiri = "Batal"
             )
         }
     ) { innerPadding ->
@@ -99,9 +103,20 @@ fun FormPengumuman(
                 .padding(innerPadding)
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 24.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
+            // Kategori: memakai tab bergaris bawah yang sama dengan halaman daftar
+            Column {
+                Text("Kategori", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState())) {
+                    DAFTAR_KATEGORI_PENGUMUMAN.forEach { item ->
+                        TabFilter(item, kategori == item) { kategori = item }
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = judul,
                 onValueChange = { judul = it },
@@ -110,48 +125,42 @@ fun FormPengumuman(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Text("Kategori", style = MaterialTheme.typography.labelLarge)
-            Row(
-                modifier = Modifier.horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                DAFTAR_KATEGORI_PENGUMUMAN.forEach { item ->
-                    FilterChip(
-                        selected = kategori == item,
-                        onClick = { kategori = item },
-                        label = { Text(item) }
-                    )
-                }
-            }
-
             OutlinedTextField(
                 value = isi,
                 onValueChange = { isi = it },
                 label = { Text("Isi pengumuman") },
-                minLines = 5,
+                minLines = 6,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedButton(onClick = { tampilkanKalender = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(tanggal?.let { "📅 ${formatTanggal(it)}" } ?: "📅 Pilih tanggal kegiatan (opsional)")
-            }
-            if (tanggal != null) {
-                TextButton(onClick = { tanggal = null }) { Text("Hapus tanggal") }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Tanggal kegiatan (opsional)", style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    TombolGaris(
+                        teks = tanggal?.let { formatTanggal(it) } ?: "Pilih tanggal",
+                        ikon = MaterialSymbols.CALENDAR_MONTH,
+                        onKlik = { tampilkanKalender = true }
+                    )
+                    if (tanggal != null) {
+                        TombolIkon(
+                            ikon = MaterialSymbols.CLOSE,
+                            deskripsi = "Hapus tanggal",
+                            warna = MaterialTheme.colorScheme.onSurfaceVariant,
+                            onKlik = { tanggal = null }
+                        )
+                    }
+                }
             }
 
             pesanError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-            Button(
-                onClick = { onSimpan(judul, isi, kategori, tanggal) },
-                enabled = !sedangMenyimpan,
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                if (sedangMenyimpan) {
-                    CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
-                } else {
-                    Text(teksTombol)
-                }
-            }
+            TombolUtama(
+                teks = teksTombol,
+                onKlik = { onSimpan(judul, isi, kategori, tanggal) },
+                memuat = sedangMenyimpan,
+                modifier = Modifier.fillMaxWidth()
+            )
         }
     }
 

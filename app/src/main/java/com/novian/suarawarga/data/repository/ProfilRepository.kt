@@ -4,8 +4,7 @@ import com.novian.suarawarga.data.model.Profil
 import com.novian.suarawarga.data.remote.Supabase
 import io.github.jan.supabase.auth.auth
 import io.github.jan.supabase.postgrest.from
-import io.github.jan.supabase.storage.storage
-
+import com.novian.suarawarga.data.remote.unggahFoto
 class ProfilRepository {
 
     private val client = Supabase.client
@@ -33,18 +32,11 @@ class ProfilRepository {
     // Upload foto ke Cloud Storage (bucket foto-profil),
     // lalu simpan URL publiknya ke kolom foto_url di tabel profil
     suspend fun unggahFotoProfil(bytes: ByteArray): String {
-        val id = idSaya()
-        // Nama file unik agar gambar lama tidak tertahan di cache
-        val path = "$id/profil_${System.currentTimeMillis()}.jpg"
-
-        val bucket = client.storage.from("foto-profil")
-        bucket.upload(path, bytes) { upsert = true }
-        val urlPublik = bucket.publicUrl(path)
-
+        val urlPublik = unggahFoto("foto-profil", bytes)
         client.from("profil").update({
             set("foto_url", urlPublik)
         }) {
-            filter { eq("id", id) }
+            filter { eq("id", idSaya()) }
         }
         return urlPublik
     }

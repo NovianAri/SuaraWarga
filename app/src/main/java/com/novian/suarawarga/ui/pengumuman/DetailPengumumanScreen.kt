@@ -1,29 +1,20 @@
 package com.novian.suarawarga.ui.pengumuman
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,11 +25,19 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.novian.suarawarga.ui.komponen.AvatarInisial
+import com.novian.suarawarga.ui.komponen.BarAtas
+import com.novian.suarawarga.ui.komponen.BarisMeta
+import com.novian.suarawarga.ui.komponen.InfoKecil
+import com.novian.suarawarga.ui.komponen.KartuSuara
+import com.novian.suarawarga.ui.komponen.TampilanError
+import com.novian.suarawarga.ui.komponen.TampilanMemuat
+import com.novian.suarawarga.ui.komponen.TombolIkon
+import com.novian.suarawarga.ui.komponen.formatTanggal
+import dev.vicart.compose.material.symbols.MaterialSymbols
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailPengumumanScreen(
     id: Long,                          // Data yang DITERIMA dari DaftarPengumumanScreen
@@ -74,90 +73,80 @@ fun DetailPengumumanScreen(
         }
     }
 
+    val pengumuman = uiState.terpilih?.takeIf { it.id == id }
+
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = { Text("Detail Pengumuman") },
-                navigationIcon = { TextButton(onClick = onKembali) { Text("Kembali") } }
-            )
+            BarAtas(judul = "Pengumuman", onKiri = onKembali) {
+                // Edit & Hapus hanya untuk pembuat pengumuman
+                if (pengumuman != null && viewModel.adalahMilikSaya(pengumuman)) {
+                    TombolIkon(
+                        ikon = MaterialSymbols.EDIT,
+                        deskripsi = "Edit pengumuman",
+                        onKlik = { onEdit(pengumuman.id) }
+                    )
+                    TombolIkon(
+                        ikon = MaterialSymbols.DELETE,
+                        deskripsi = "Hapus pengumuman",
+                        warna = MaterialTheme.colorScheme.error,
+                        aktif = !uiState.sedangMenyimpan,
+                        onKlik = { tampilkanKonfirmasiHapus = true }
+                    )
+                }
+            }
         }
     ) { innerPadding ->
-        val pengumuman = uiState.terpilih
-
         when {
-            pengumuman == null && uiState.pesanError != null -> {
-                Box(Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(uiState.pesanError ?: "", color = MaterialTheme.colorScheme.error)
-                }
-            }
-            pengumuman == null || pengumuman.id != id -> {
-                Box(Modifier.padding(innerPadding).fillMaxSize(), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator()
-                }
-            }
+            pengumuman == null && uiState.pesanError != null -> TampilanError(
+                pesan = uiState.pesanError ?: "",
+                onCobaLagi = { viewModel.muatDetail(id) },
+                modifier = Modifier.padding(innerPadding)
+            )
+            pengumuman == null -> TampilanMemuat(Modifier.padding(innerPadding))
             else -> {
                 Column(
                     modifier = Modifier
                         .padding(innerPadding)
                         .fillMaxSize()
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = 24.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    AssistChip(onClick = {}, label = { Text(pengumuman.kategori) })
+                    BarisMeta(kategori = pengumuman.kategori)
 
-                    Text(
-                        text = pengumuman.judul,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold
-                    )
+                    Text(text = pengumuman.judul, style = MaterialTheme.typography.headlineSmall)
 
-                    pengumuman.tanggalKegiatan?.let {
-                        Text("📅 Tanggal kegiatan: ${formatTanggal(it)}",
-                            style = MaterialTheme.typography.titleSmall)
+                    val nama = pengumuman.profil?.namaLengkap ?: "Warga"
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AvatarInisial(nama)
+                        Text(
+                            text = "  $nama · ${formatTanggal(pengumuman.dibuatPada)}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
 
-                    Text(
-                        text = "Diterbitkan oleh ${pengumuman.profil?.namaLengkap ?: "Warga"} · ${formatTanggal(pengumuman.dibuatPada)}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                    pengumuman.tanggalKegiatan?.let {
+                        KartuSuara {
+                            InfoKecil(ikon = MaterialSymbols.CALENDAR_MONTH, teks = "Tanggal kegiatan")
+                            Text(formatTanggal(it), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
 
-                    HorizontalDivider()
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
                     Text(text = pengumuman.isi, style = MaterialTheme.typography.bodyLarge)
 
                     uiState.pesanError?.let {
                         Text(it, color = MaterialTheme.colorScheme.error)
                     }
-
-                    // Tombol Edit & Hapus hanya untuk pembuat pengumuman
-                    if (viewModel.adalahMilikSaya(pengumuman)) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            OutlinedButton(
-                                onClick = { onEdit(pengumuman.id) },
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Edit") }
-
-                            Button(
-                                onClick = { tampilkanKonfirmasiHapus = true },
-                                enabled = !uiState.sedangMenyimpan,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.error
-                                ),
-                                modifier = Modifier.weight(1f)
-                            ) { Text("Hapus") }
-                        }
-                    }
                 }
             }
         }
     }
 
+    // Aksi berisiko: konfirmasi tetap memakai TEKS, bukan ikon
     if (tampilkanKonfirmasiHapus) {
         AlertDialog(
             onDismissRequest = { tampilkanKonfirmasiHapus = false },

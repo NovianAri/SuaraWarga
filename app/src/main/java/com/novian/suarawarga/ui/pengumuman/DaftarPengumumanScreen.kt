@@ -1,53 +1,49 @@
 package com.novian.suarawarga.ui.pengumuman
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CenterAlignedTopAppBar
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.novian.suarawarga.data.model.Pengumuman
 import com.novian.suarawarga.data.model.ProfilRingkas
+import com.novian.suarawarga.ui.komponen.AvatarInisial
+import com.novian.suarawarga.ui.komponen.BarisMeta
+import com.novian.suarawarga.ui.komponen.HeaderLayar
+import com.novian.suarawarga.ui.komponen.ItemGrup
+import com.novian.suarawarga.ui.komponen.TabFilter
+import com.novian.suarawarga.ui.komponen.TampilanError
+import com.novian.suarawarga.ui.komponen.TampilanKosong
+import com.novian.suarawarga.ui.komponen.TampilanMemuat
+import com.novian.suarawarga.ui.komponen.TombolHeader
+import com.novian.suarawarga.ui.komponen.formatTanggal
 import com.novian.suarawarga.ui.theme.SuaraWargaTheme
-import java.time.LocalDate
-import java.time.format.DateTimeFormatter
-import java.util.Locale
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.runtime.remember
+import dev.vicart.compose.material.symbols.MaterialSymbols
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DaftarPengumumanScreen(
     modifier: Modifier = Modifier,
@@ -59,7 +55,7 @@ fun DaftarPengumumanScreen(
     viewModel: PengumumanViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val stateList = rememberLazyListState()
+    val stateList = rememberLazyListState()          // posisi scroll tersimpan saat rotasi
     val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) { viewModel.muatAwal() }
@@ -75,75 +71,64 @@ fun DaftarPengumumanScreen(
 
     Scaffold(
         modifier = modifier,
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = WindowInsets(0), // inset sudah ditangani BerandaScreen
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            CenterAlignedTopAppBar(
-                title = { Text("Pengumuman Kelurahan") },
-                windowInsets = WindowInsets(0),
-                actions = {
-                    TextButton(onClick = onKePengumumanSaya) { Text("Milik Saya") }
-                }
-            )
-        },
-        floatingActionButton = {
-            ExtendedFloatingActionButton(onClick = onTambah) { Text("+ Buat") }
+            HeaderLayar(judul = "Pengumuman", subjudul = "Kabar terbaru dari kelurahan") {
+                TextButton(onClick = onKePengumumanSaya) { Text("Milik saya") }
+                TombolHeader(teks = "Tulis", ikon = MaterialSymbols.ADD, onKlik = onTambah)
+            }
         }
     ) { innerPadding ->
         Column(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
 
-            // LazyRow: filter kategori
+            // LazyRow: filter kategori berupa tab bergaris bawah
             LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)
             ) {
                 item {
-                    FilterChip(
-                        selected = uiState.kategoriTerpilih == null,
-                        onClick = { viewModel.pilihKategori(null) },
-                        label = { Text("Semua") }
-                    )
+                    TabFilter("Semua", uiState.kategoriTerpilih == null) {
+                        viewModel.pilihKategori(null)
+                    }
                 }
                 items(DAFTAR_KATEGORI_PENGUMUMAN) { kategori ->
-                    FilterChip(
-                        selected = uiState.kategoriTerpilih == kategori,
-                        onClick = { viewModel.pilihKategori(kategori) },
-                        label = { Text(kategori) }
-                    )
+                    TabFilter(kategori, uiState.kategoriTerpilih == kategori) {
+                        viewModel.pilihKategori(kategori)
+                    }
                 }
             }
+            HorizontalDivider(
+                modifier = Modifier.padding(bottom = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant
+            )
 
             when {
-                uiState.sedangMemuat && uiState.daftar.isEmpty() -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
-                uiState.pesanError != null && uiState.daftar.isEmpty() -> {
-                    Column(
-                        modifier = Modifier.fillMaxSize(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Text(uiState.pesanError ?: "", color = MaterialTheme.colorScheme.error)
-                        Button(onClick = { viewModel.muatDaftar() }) { Text("Coba lagi") }
-                    }
-                }
-                uiState.daftar.isEmpty() -> {
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text("Belum ada pengumuman")
-                    }
-                }
+                uiState.sedangMemuat && uiState.daftar.isEmpty() -> TampilanMemuat()
+
+                uiState.pesanError != null && uiState.daftar.isEmpty() ->
+                    TampilanError(pesan = uiState.pesanError ?: "", onCobaLagi = { viewModel.muatDaftar() })
+
+                uiState.daftar.isEmpty() -> TampilanKosong(
+                    ikon = MaterialSymbols.CAMPAIGN,
+                    judul = uiState.kategoriTerpilih
+                        ?.let { "Belum ada pengumuman ${it.lowercase()}" }
+                        ?: "Belum ada pengumuman",
+                    pesan = "Kabar penting untuk warga akan muncul di sini.",
+                    teksAksi = "Tulis pengumuman",
+                    onAksi = onTambah
+                )
+
                 else -> {
-                    // LazyColumn: daftar pengumuman
+                    // LazyColumn: semua item menyatu dalam satu kelompok
                     LazyColumn(
                         state = stateList,
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 88.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 96.dp)
                     ) {
-                        items(uiState.daftar, key = { it.id }) { pengumuman ->
+                        itemsIndexed(uiState.daftar, key = { _, item -> item.id }) { indeks, pengumuman ->
                             PengumumanItem(
                                 pengumuman = pengumuman,
+                                indeks = indeks,
+                                jumlah = uiState.daftar.size,
                                 onKlik = { onBukaDetail(pengumuman.id) }
                             )
                         }
@@ -154,65 +139,66 @@ fun DaftarPengumumanScreen(
     }
 }
 
-// ItemView: satu baris di dalam LazyColumn
+// ItemView: satu baris di dalam kelompok daftar.
+// indeks & jumlah menentukan sudut membulat (atas/bawah) dan garis pemisah.
 @Composable
-fun PengumumanItem(pengumuman: Pengumuman, onKlik: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable { onKlik() }) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                AssistChip(onClick = onKlik, label = { Text(pengumuman.kategori) })
-                pengumuman.tanggalKegiatan?.let {
-                    Text("📅 ${formatTanggal(it)}", style = MaterialTheme.typography.labelMedium)
-                }
-            }
+fun PengumumanItem(
+    pengumuman: Pengumuman,
+    onKlik: () -> Unit,
+    indeks: Int = 0,
+    jumlah: Int = 1
+) {
+    ItemGrup(indeks = indeks, jumlah = jumlah, onKlik = onKlik) {
+        BarisMeta(
+            kategori = pengumuman.kategori,
+            keterangan = pengumuman.tanggalKegiatan?.let { "Acara ${formatTanggal(it)}" }
+        )
+        Text(
+            text = pengumuman.judul,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = pengumuman.isi,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis
+        )
+        val nama = pengumuman.profil?.namaLengkap ?: "Warga"
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            AvatarInisial(nama)
             Text(
-                text = pengumuman.judul,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = pengumuman.isi,
-                style = MaterialTheme.typography.bodyMedium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(
-                text = "oleh ${pengumuman.profil?.namaLengkap ?: "Warga"} · ${formatTanggal(pengumuman.dibuatPada)}",
-                style = MaterialTheme.typography.labelSmall,
+                text = "  $nama · ${formatTanggal(pengumuman.dibuatPada)}",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }
 }
 
-// "2026-12-20" atau "2026-12-13T04:12:33+00:00" → "20 Des 2026"
-fun formatTanggal(teks: String): String = try {
-    LocalDate.parse(teks.take(10))
-        .format(DateTimeFormatter.ofPattern("d MMM yyyy", Locale.forLanguageTag("id-ID")))
-} catch (e: Exception) {
-    teks
-}
-
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFFFAF6F1)
 @Composable
 private fun PreviewPengumumanItem() {
+    val contoh = Pengumuman(
+        id = 1,
+        penggunaId = "contoh",
+        judul = "Kerja Bakti Membersihkan Saluran Air",
+        isi = "Diharapkan seluruh warga RT 03 hadir membawa peralatan kebersihan masing-masing.",
+        kategori = "Kegiatan",
+        tanggalKegiatan = "2026-12-20",
+        dibuatPada = "2026-12-13T04:00:00+00:00",
+        profil = ProfilRingkas("Novian")
+    )
     SuaraWargaTheme {
-        PengumumanItem(
-            pengumuman = Pengumuman(
-                id = 1,
-                penggunaId = "contoh",
-                judul = "Kerja Bakti Membersihkan Saluran Air",
-                isi = "Diharapkan seluruh warga RT 03 hadir membawa peralatan kebersihan masing-masing.",
-                kategori = "Kegiatan",
-                tanggalKegiatan = "2026-12-20",
-                dibuatPada = "2026-12-13T04:00:00+00:00",
-                profil = ProfilRingkas("Novian")
-            ),
-            onKlik = {}
-        )
+        Column(Modifier.padding(20.dp)) {
+            PengumumanItem(contoh, onKlik = {}, indeks = 0, jumlah = 2)
+            PengumumanItem(
+                contoh.copy(id = 2, judul = "Pengurusan KTP Ditutup Sementara",
+                    kategori = "Layanan", tanggalKegiatan = null),
+                onKlik = {}, indeks = 1, jumlah = 2
+            )
+        }
     }
 }

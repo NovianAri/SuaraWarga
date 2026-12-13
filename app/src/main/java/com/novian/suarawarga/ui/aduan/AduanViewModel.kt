@@ -8,13 +8,12 @@ import com.novian.suarawarga.data.model.Aduan
 import com.novian.suarawarga.data.model.AduanBaru
 import com.novian.suarawarga.data.remote.unggahFoto
 import com.novian.suarawarga.data.repository.AduanRepository
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import com.novian.suarawarga.data.remote.kompresFoto
 
 // State yang diamati oleh semua screen Aduan
 data class AduanUiState(
@@ -107,7 +106,7 @@ class AduanViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 // Foto bersifat opsional. Kalau ada, unggah dulu lalu simpan URL-nya
                 val urlFoto = uriFoto?.let {
-                    unggahFoto("foto-aduan", bacaBytes(it), ekstensiDari(it))
+                    unggahFoto("foto-aduan", kompresFoto(getApplication<Application>().contentResolver, it))
                 }
                 repository.tambahAduan(
                     AduanBaru(judul.trim(), deskripsi.trim(), kategori, lokasi.trim(), urlFoto)
@@ -161,18 +160,6 @@ class AduanViewModel(application: Application) : AndroidViewModel(application) {
     fun resetStatus() {
         _uiState.update { it.copy(berhasilTambah = false, berhasilUbah = false, pesanError = null) }
     }
-
-    private suspend fun bacaBytes(uri: Uri): ByteArray = withContext(Dispatchers.IO) {
-        getApplication<Application>().contentResolver.openInputStream(uri)?.use { it.readBytes() }
-            ?: throw IllegalStateException("Foto tidak bisa dibaca")
-    }
-
-    private fun ekstensiDari(uri: Uri): String =
-        when (getApplication<Application>().contentResolver.getType(uri)) {
-            "image/png" -> "png"
-            "image/webp" -> "webp"
-            else -> "jpg"
-        }
 
     private fun pesanRamah(e: Exception): String {
         val pesan = e.message.orEmpty()

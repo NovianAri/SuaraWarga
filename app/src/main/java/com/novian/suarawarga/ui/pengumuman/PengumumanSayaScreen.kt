@@ -1,30 +1,26 @@
 package com.novian.suarawarga.ui.pengumuman
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.novian.suarawarga.ui.komponen.BarAtas
+import com.novian.suarawarga.ui.komponen.TampilanError
+import com.novian.suarawarga.ui.komponen.TampilanKosong
+import com.novian.suarawarga.ui.komponen.TampilanMemuat
+import dev.vicart.compose.material.symbols.MaterialSymbols
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PengumumanSayaScreen(
     onKembali: () -> Unit,
@@ -39,50 +35,47 @@ fun PengumumanSayaScreen(
     LaunchedEffect(Unit) { viewModel.muatMilikSaya() }
 
     Scaffold(
-        topBar = {
-            TopAppBar(
-                title = { Text("Pengumuman Saya") },
-                navigationIcon = { TextButton(onClick = onKembali) { Text("Kembali") } }
-            )
-        }
+        topBar = { BarAtas(judul = "Pengumuman saya", onKiri = onKembali) }
     ) { innerPadding ->
-        Box(modifier = Modifier.padding(innerPadding).fillMaxSize()) {
-            when {
-                uiState.sedangMemuat && uiState.daftar.isEmpty() -> {
-                    CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
-                }
-                uiState.pesanError != null && uiState.daftar.isEmpty() -> {
-                    Text(
-                        text = uiState.pesanError ?: "",
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-                uiState.daftar.isEmpty() -> {
-                    Text(
-                        text = "Kamu belum membuat pengumuman",
-                        modifier = Modifier.align(Alignment.Center)
-                    )
-                }
-                else -> {
-                    LazyColumn(
-                        state = stateList,
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        item {
-                            Text(
-                                text = "${uiState.daftar.size} pengumuman diterbitkan",
-                                style = MaterialTheme.typography.titleSmall
-                            )
-                        }
-                        items(uiState.daftar, key = { it.id }) { pengumuman ->
-                            // Memakai ulang ItemView yang sama dengan DaftarPengumumanScreen
-                            PengumumanItem(
-                                pengumuman = pengumuman,
-                                onKlik = { onBukaDetail(pengumuman.id) }
-                            )
-                        }
+        val modifier = Modifier.padding(innerPadding)
+        when {
+            uiState.sedangMemuat && uiState.daftar.isEmpty() -> TampilanMemuat(modifier)
+
+            uiState.pesanError != null && uiState.daftar.isEmpty() -> TampilanError(
+                pesan = uiState.pesanError ?: "",
+                onCobaLagi = { viewModel.muatMilikSaya() },
+                modifier = modifier
+            )
+
+            uiState.daftar.isEmpty() -> TampilanKosong(
+                ikon = MaterialSymbols.EDIT_NOTE,
+                judul = "Kamu belum menulis pengumuman",
+                pesan = "Pengumuman yang kamu terbitkan akan tercatat di sini.",
+                modifier = modifier
+            )
+
+            else -> {
+                LazyColumn(
+                    modifier = modifier,
+                    state = stateList,
+                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
+                ) {
+                    item {
+                        Text(
+                            text = "${uiState.daftar.size} pengumuman diterbitkan",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+                        )
+                    }
+                    // Memakai ulang ItemView yang sama dengan DaftarPengumumanScreen
+                    itemsIndexed(uiState.daftar, key = { _, item -> item.id }) { indeks, pengumuman ->
+                        PengumumanItem(
+                            pengumuman = pengumuman,
+                            indeks = indeks,
+                            jumlah = uiState.daftar.size,
+                            onKlik = { onBukaDetail(pengumuman.id) }
+                        )
                     }
                 }
             }

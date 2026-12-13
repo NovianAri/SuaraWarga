@@ -1,8 +1,12 @@
 package com.novian.suarawarga.ui.beranda
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -11,11 +15,16 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import com.novian.suarawarga.ui.komponen.Ikon
+import dev.vicart.compose.material.symbols.MaterialSymbols
+import dev.vicart.compose.material.symbols.SymbolIcon
 
-enum class TabBeranda(val label: String, val ikon: String) {
-    ADUAN("Aduan", "📢"),
-    PENGUMUMAN("Pengumuman", "📣"),
-    PROFIL("Profil", "👤")
+enum class TabBeranda(val label: String, val ikon: SymbolIcon) {
+    ADUAN("Aduan", MaterialSymbols.REPORT),
+    PENGUMUMAN("Pengumuman", MaterialSymbols.CAMPAIGN),
+    PROFIL("Profil", MaterialSymbols.PERSON)
 }
 
 @Composable
@@ -30,14 +39,28 @@ fun BerandaScreen(
 
     Scaffold(
         bottomBar = {
-            NavigationBar {
-                TabBeranda.entries.forEach { tab ->
-                    NavigationBarItem(
-                        selected = tabAktif == tab,
-                        onClick = { tabAktif = tab },
-                        icon = { Text(tab.ikon) },
-                        label = { Text(tab.label) }
-                    )
+            Column {
+                HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    tonalElevation = 0.dp
+                ) {
+                    TabBeranda.entries.forEach { tab ->
+                        val aktif = tabAktif == tab
+                        NavigationBarItem(
+                            selected = aktif,
+                            onClick = { tabAktif = tab },
+                            icon = { Ikon(ikon = tab.ikon, terisi = aktif) },
+                            label = { Text(tab.label, style = MaterialTheme.typography.labelMedium) },
+                            colors = NavigationBarItemDefaults.colors(
+                                indicatorColor = Color.Transparent,   // tanpa kapsul
+                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        )
+                    }
                 }
             }
         }

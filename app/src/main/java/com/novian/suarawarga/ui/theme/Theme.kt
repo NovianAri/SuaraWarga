@@ -1,58 +1,87 @@
 package com.novian.suarawarga.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
+private val SkemaTerang = lightColorScheme(
+    primary = Espresso,
+    onPrimary = KremLatar,
+    primaryContainer = Pasir,
+    onPrimaryContainer = Espresso,
+    secondary = Kayu,
+    onSecondary = Color.White,
+    secondaryContainer = PasirMuda,
+    onSecondaryContainer = Espresso,
+    tertiary = Terakota,
+    onTertiary = Color.White,
+    tertiaryContainer = TerakotaMuda,
+    onTertiaryContainer = TerakotaTua,
+    error = Color(0xFFB3261E),
+    onError = Color.White,
+    errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B),
+    background = KremLatar,
+    onBackground = TeksUtama,
+    surface = KremLatar,
+    onSurface = TeksUtama,
+    surfaceVariant = PasirMuda,
+    onSurfaceVariant = TeksSekunder,
+    outline = GarisHangat,
+    outlineVariant = GarisHalusHangat,
+    surfaceContainerLowest = KremTerang,
+    surfaceContainerLow = KremGrup,
+    surfaceContainer = Color(0xFFEDE5DB),
+    surfaceContainerHigh = Color(0xFFE7DED3),
+    surfaceContainerHighest = Color(0xFFE1D7CB)
 )
 
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
+private val SkemaGelap = darkColorScheme(
+    primary = PasirMalam,
+    onPrimary = TeksUtama,
+    primaryContainer = Color(0xFF4A3D33),
+    onPrimaryContainer = PasirMalam,
+    secondary = Color(0xFFC9BBAD),
+    onSecondary = TeksUtama,
+    secondaryContainer = Color(0xFF3E352E),
+    onSecondaryContainer = PasirMalam,
+    tertiary = TerakotaMalam,
+    onTertiary = Color(0xFF3D1A08),
+    tertiaryContainer = Color(0xFF6B3218),
+    onTertiaryContainer = Color(0xFFFBE3D6),
+    error = Color(0xFFF2B8B5),
+    onError = Color(0xFF601410),
+    errorContainer = Color(0xFF8C1D18),
+    onErrorContainer = Color(0xFFF9DEDC),
+    background = LatarMalam,
+    onBackground = TeksMalam,
+    surface = LatarMalam,
+    onSurface = TeksMalam,
+    surfaceVariant = Color(0xFF3A332D),
+    onSurfaceVariant = TeksSekunderMalam,
+    outline = Color(0xFF5B5148),
+    outlineVariant = Color(0xFF3A332D),
+    surfaceContainerLowest = Color(0xFF151210),
+    surfaceContainerLow = GrupMalam,
+    surfaceContainer = Color(0xFF2A2521),
+    surfaceContainerHigh = Color(0xFF332D28),
+    surfaceContainerHighest = Color(0xFF3D3630)
 )
 
 @Composable
 fun SuaraWargaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
-    }
-
+    // Dynamic color sengaja tidak dipakai: identitas warna SuaraWarga
+    // harus sama di semua HP, tidak ikut wallpaper pengguna
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = if (darkTheme) SkemaGelap else SkemaTerang,
         typography = Typography,
+        shapes = Shapes,
         content = content
     )
 }

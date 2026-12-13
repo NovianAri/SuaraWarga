@@ -76,4 +76,7 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.9.0")
     implementation("io.coil-kt.coil3:coil-compose:3.2.0")
     implementation("io.coil-kt.coil3:coil-network-okhttp:3.2.0")
+
+    // Ikon Material Symbols (pengganti material-icons yang sudah tidak direkomendasikan)
+    implementation("dev.vicart:compose-material-symbols:1.1.8")
 }
