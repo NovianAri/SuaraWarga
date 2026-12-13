@@ -27,7 +27,8 @@ data class AduanUiState(
     val aduanTerpilih: Aduan? = null,
     val sedangMemuatDetail: Boolean = false,
     val idPengguna: String? = null,
-    val berhasilUbah: Boolean = false
+    val berhasilUbah: Boolean = false,
+    val aduanSaya: List<Aduan> = emptyList()
 )
 
 class AduanViewModel(application: Application) : AndroidViewModel(application) {
@@ -69,6 +70,23 @@ class AduanViewModel(application: Application) : AndroidViewModel(application) {
                 _uiState.update { it.copy(sedangMemuatDetail = false, aduanTerpilih = hasil) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(sedangMemuatDetail = false, pesanError = pesanRamah(e)) }
+            }
+        }
+    }
+
+    fun ambilAduanSaya() {
+        viewModelScope.launch {
+            val idSaya = repository.idPenggunaSaya()
+            if (idSaya == null) {
+                _uiState.update { it.copy(pesanError = "Sesi login tidak ditemukan, silakan masuk lagi") }
+                return@launch
+            }
+            _uiState.update { it.copy(sedangMemuat = true, pesanError = null, idPengguna = idSaya) }
+            try {
+                val hasil = repository.ambilAduanSaya(idSaya)
+                _uiState.update { it.copy(sedangMemuat = false, aduanSaya = hasil) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(sedangMemuat = false, pesanError = pesanRamah(e)) }
             }
         }
     }

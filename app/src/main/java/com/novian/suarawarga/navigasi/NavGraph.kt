@@ -32,6 +32,7 @@ import com.novian.suarawarga.ui.autentikasi.RegisterScreen
 import com.novian.suarawarga.ui.autentikasi.SplashScreen
 import com.novian.suarawarga.ui.beranda.BerandaScreen
 import com.novian.suarawarga.ui.pengumuman.DaftarPengumumanScreen
+import com.novian.suarawarga.ui.aduan.AduanSayaScreen
 import com.novian.suarawarga.ui.pengumuman.DetailPengumumanScreen
 import com.novian.suarawarga.ui.pengumuman.TambahPengumumanScreen
 import com.novian.suarawarga.ui.pengumuman.EditPengumumanScreen
@@ -60,6 +61,7 @@ object Rute {
     const val EDIT_ADUAN = "edit_aduan/{id}"
     fun detailAduan(id: Long) = "detail_aduan/$id"
     fun editAduan(id: Long) = "edit_aduan/$id"
+    const val ADUAN_SAYA = "aduan_saya"
 }
 
 // Kunci untuk mengirim hasil antar screen lewat savedStateHandle
@@ -129,7 +131,8 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                         DaftarAduanScreen(
                             viewModel = aduanViewModel,
                             onTambahAduan = { navController.navigate(Rute.TAMBAH_ADUAN) },
-                            onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) }
+                            onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) },
+                            onAduanSaya = { navController.navigate(Rute.ADUAN_SAYA) }
                         )
                     }
                 },
@@ -233,6 +236,14 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 viewModel = aduanViewModel,
                 onKembali = { navController.popBackStack() },
                 onSelesai = { navController.popBackStack() }
+            )
+        }
+
+        composable(Rute.ADUAN_SAYA) {
+            AduanSayaScreen(
+                viewModel = aduanViewModel,
+                onKembali = { navController.popBackStack() },
+                onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) }
             )
         }
         composable(

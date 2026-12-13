@@ -55,4 +55,11 @@ class AduanRepository {
             filter { eq("id", id) }
         }
     }
+
+    // Read khusus aduan milik sendiri
+    suspend fun ambilAduanSaya(penggunaId: String): List<Aduan> =
+        Supabase.client.from("aduan").select {
+            filter { eq("pengguna_id", penggunaId) }
+            order("dibuat_pada", Order.DESCENDING)
+        }.decodeList<Aduan>()
 }
