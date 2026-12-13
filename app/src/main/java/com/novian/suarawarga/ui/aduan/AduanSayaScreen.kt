@@ -1,27 +1,24 @@
 package com.novian.suarawarga.ui.aduan
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.novian.suarawarga.ui.komponen.BarAtas
+import com.novian.suarawarga.ui.komponen.TampilanError
+import com.novian.suarawarga.ui.komponen.TampilanKosong
+import com.novian.suarawarga.ui.komponen.TampilanMemuat
+import dev.vicart.compose.material.symbols.MaterialSymbols
 
 @Composable
 fun AduanSayaScreen(
@@ -30,52 +27,51 @@ fun AduanSayaScreen(
     onAduanDipilih: (Long) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val stateList = rememberLazyListState()
 
     // Ambil aduan milik sendiri setiap kali layar ini dibuka
     LaunchedEffect(Unit) { viewModel.ambilAduanSaya() }
 
-    Scaffold { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            TextButton(onClick = onKembali, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text("Kembali")
-            }
-            Text(
-                text = "Aduan Saya",
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    Scaffold(
+        topBar = { BarAtas(judul = "Aduan saya", onKiri = onKembali) }
+    ) { innerPadding ->
+        val modifier = Modifier.padding(innerPadding)
+        when {
+            uiState.sedangMemuat && uiState.aduanSaya.isEmpty() -> TampilanMemuat(modifier)
+
+            uiState.pesanError != null && uiState.aduanSaya.isEmpty() -> TampilanError(
+                pesan = uiState.pesanError.orEmpty(),
+                onCobaLagi = viewModel::ambilAduanSaya,
+                modifier = modifier
             )
 
-            Box(modifier = Modifier.fillMaxSize()) {
-                when {
-                    uiState.sedangMemuat && uiState.aduanSaya.isEmpty() ->
-                        CircularProgressIndicator(Modifier.align(Alignment.Center))
+            uiState.aduanSaya.isEmpty() -> TampilanKosong(
+                ikon = MaterialSymbols.INBOX,
+                judul = "Kamu belum membuat aduan",
+                pesan = "Aduan yang kamu laporkan beserta statusnya akan tercatat di sini.",
+                modifier = modifier
+            )
 
-                    uiState.pesanError != null && uiState.aduanSaya.isEmpty() ->
-                        Column(
-                            modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Text(uiState.pesanError.orEmpty(), color = MaterialTheme.colorScheme.error)
-                            Button(onClick = viewModel::ambilAduanSaya) { Text("Coba lagi") }
-                        }
-
-                    uiState.aduanSaya.isEmpty() ->
-                        Text("Kamu belum membuat aduan", Modifier.align(Alignment.Center))
-
-                    else -> LazyColumn(
-                        contentPadding = PaddingValues(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        items(uiState.aduanSaya, key = { it.id }) { aduan ->
-                            AduanItem(aduan = aduan, onClick = { onAduanDipilih(aduan.id) })
-                        }
-                    }
+            else -> LazyColumn(
+                modifier = modifier,
+                state = stateList,
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 24.dp)
+            ) {
+                item {
+                    Text(
+                        text = "${uiState.aduanSaya.size} aduan dilaporkan",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 12.dp)
+                    )
+                }
+                itemsIndexed(uiState.aduanSaya, key = { _, item -> item.id }) { indeks, aduan ->
+                    AduanItem(
+                        aduan = aduan,
+                        onClick = { onAduanDipilih(aduan.id) },
+                        indeks = indeks,
+                        jumlah = uiState.aduanSaya.size
+                    )
                 }
             }
         }

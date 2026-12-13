@@ -186,7 +186,8 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                         ?.savedStateHandle
                         ?.set(KUNCI_PESAN_ADUAN, pesan)
                     navController.popBackStack()
-                }
+                },
+                onBatal = { navController.popBackStack() }
             )
         }
 

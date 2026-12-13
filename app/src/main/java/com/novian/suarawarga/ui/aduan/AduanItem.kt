@@ -3,96 +3,96 @@ package com.novian.suarawarga.ui.aduan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.novian.suarawarga.data.model.Aduan
+import com.novian.suarawarga.ui.komponen.BarisMeta
+import com.novian.suarawarga.ui.komponen.InfoKecil
+import com.novian.suarawarga.ui.komponen.ItemGrup
+import com.novian.suarawarga.ui.komponen.LabelStatus
+import com.novian.suarawarga.ui.komponen.formatTanggal
 import com.novian.suarawarga.ui.theme.SuaraWargaTheme
+import dev.vicart.compose.material.symbols.MaterialSymbols
 
+// ItemView: satu baris aduan di dalam kelompok daftar.
+// indeks & jumlah menentukan sudut membulat (atas/bawah) dan garis pemisah.
 @Composable
 fun AduanItem(
     aduan: Aduan,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    indeks: Int = 0,
+    jumlah: Int = 1
 ) {
-    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+    ItemGrup(indeks = indeks, jumlah = jumlah, onKlik = onClick) {
         Row(
-            modifier = Modifier.padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            verticalAlignment = Alignment.Top
         ) {
-            // Foto dimuat dari URL Supabase Storage oleh Coil
-            AsyncImage(
-                model = aduan.fotoUrl,
-                contentDescription = aduan.judul,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(8.dp))
-            )
-            Column(modifier = Modifier.weight(1f)) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                BarisMeta(
+                    kategori = aduan.kategori,
+                    keterangan = aduan.dibuatPada.takeIf { it.isNotBlank() }?.let { formatTanggal(it) }
+                )
                 Text(
                     text = aduan.judul,
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = "${aduan.kategori} | ${aduan.lokasi}",
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = aduan.status,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = warnaStatus(aduan.status)
+                InfoKecil(ikon = MaterialSymbols.LOCATION_ON, teks = aduan.lokasi)
+                LabelStatus(aduan.status, modifier = Modifier.padding(top = 2.dp))
+            }
+
+            // Foto dimuat dari URL Supabase Storage oleh Coil
+            if (aduan.fotoUrl != null) {
+                AsyncImage(
+                    model = aduan.fotoUrl,
+                    contentDescription = aduan.judul,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(76.dp)
+                        .clip(MaterialTheme.shapes.medium)
                 )
             }
         }
     }
 }
 
-private fun warnaStatus(status: String): Color = when (status) {
-    "Diproses" -> Color(0xFF1565C0)
-    "Selesai" -> Color(0xFF2E7D32)
-    else -> Color(0xFFB26A00)
-}
-
-@Preview(showBackground = true)
+@Preview(showBackground = true, backgroundColor = 0xFFFAF6F1)
 @Composable
 private fun AduanItemPreview() {
     SuaraWargaTheme {
-        AduanItem(
-            aduan = Aduan(
-                id = 1,
-                judul = "Jalan berlubang di depan SD",
-                deskripsi = "Lubang cukup dalam dan membahayakan pengendara",
-                kategori = "Infrastruktur",
-                lokasi = "RT 03 RW 02",
-                status = "Dilaporkan"
-            ),
-            onClick = {}
-        )
+        Column(Modifier.padding(20.dp)) {
+            AduanItem(
+                aduan = Aduan(
+                    id = 1, judul = "Jalan berlubang di depan SD",
+                    kategori = "Infrastruktur", lokasi = "RT 03 RW 02",
+                    status = "Dilaporkan", dibuatPada = "2026-12-13"
+                ),
+                onClick = {}, indeks = 0, jumlah = 2
+            )
+            AduanItem(
+                aduan = Aduan(
+                    id = 2, judul = "Sampah menumpuk di pasar",
+                    kategori = "Kebersihan", lokasi = "Pasar Induk",
+                    status = "Diproses", dibuatPada = "2026-12-12"
+                ),
+                onClick = {}, indeks = 1, jumlah = 2
+            )
+        }
     }
 }
