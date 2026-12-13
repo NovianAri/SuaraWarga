@@ -43,26 +43,40 @@ import com.novian.suarawarga.ui.theme.SuaraWargaTheme
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DaftarPengumumanScreen(
     modifier: Modifier = Modifier,
+    pesanHasil: String?,             // Hasil yang dikirim balik dari Tambah/Edit/Hapus
+    onPesanDitampilkan: () -> Unit,
     onBukaDetail: (id: Long) -> Unit,
     onTambah: () -> Unit,
     onKePengumumanSaya: () -> Unit,
     viewModel: PengumumanViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
-
-    // Posisi scroll otomatis tersimpan saat layar dirotasi
     val stateList = rememberLazyListState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) { viewModel.muatAwal() }
 
+    // Saat menerima hasil dari screen lain: muat ulang daftar, lalu tampilkan pesan
+    LaunchedEffect(pesanHasil) {
+        if (pesanHasil != null) {
+            viewModel.muatDaftar()
+            snackbarHostState.showSnackbar(pesanHasil)
+            onPesanDitampilkan()
+        }
+    }
+
     Scaffold(
         modifier = modifier,
-        contentWindowInsets = WindowInsets(0), // inset sudah ditangani BerandaScreen
+        contentWindowInsets = WindowInsets(0),
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             CenterAlignedTopAppBar(
                 title = { Text("Pengumuman Kelurahan") },
