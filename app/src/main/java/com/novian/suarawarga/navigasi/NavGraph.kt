@@ -10,6 +10,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -20,8 +21,10 @@ import com.novian.suarawarga.ui.autentikasi.AutentikasiViewModel
 import com.novian.suarawarga.ui.autentikasi.LoginScreen
 import com.novian.suarawarga.ui.autentikasi.RegisterScreen
 import com.novian.suarawarga.ui.autentikasi.SplashScreen
+import com.novian.suarawarga.ui.beranda.BerandaScreen
+import com.novian.suarawarga.ui.pengumuman.DaftarPengumumanScreen
 
-// Daftar nama rute (alamat setiap screen)
+
 object Rute {
     const val SPLASH = "splash"
     const val LOGIN = "login"
@@ -29,7 +32,6 @@ object Rute {
     const val BERANDA = "beranda"
 }
 
-// Kunci untuk mengirim hasil dari RegisterScreen kembali ke LoginScreen
 private const val KUNCI_EMAIL_TERDAFTAR = "email_terdaftar"
 
 @Composable
@@ -52,7 +54,6 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Rute.LOGIN) { entry ->
-            // MENERIMA hasil yang dikirim balik oleh RegisterScreen
             val emailDariRegister by entry.savedStateHandle
                 .getStateFlow<String?>(KUNCI_EMAIL_TERDAFTAR, null)
                 .collectAsState()
@@ -71,7 +72,6 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
         composable(Rute.REGISTER) {
             RegisterScreen(
                 onBerhasilRegister = { email ->
-                    // MENGIRIM hasil ke screen sebelumnya (LoginScreen), lalu kembali
                     navController.previousBackStackEntry
                         ?.savedStateHandle
                         ?.set(KUNCI_EMAIL_TERDAFTAR, email)
@@ -82,29 +82,58 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Rute.BERANDA) {
-            BerandaSementara(
-                onLogout = {
-                    navController.navigate(Rute.LOGIN) {
-                        popUpTo(navController.graph.id) { inclusive = true }
-                    }
+            BerandaScreen(
+                kontenAduan = { modifier ->
+                    KontenSementara("Daftar Aduan\n(dikerjakan Shevia)", modifier)
+                },
+                kontenPengumuman = { modifier ->
+                    DaftarPengumumanScreen(
+                        modifier = modifier,
+                        onBukaDetail = { /* diisi di langkah Detail */ },
+                        onTambah = { /* diisi di langkah berikutnya */ },
+                        onKePengumumanSaya = { /* diisi di langkah PengumumanSaya */ }
+                    )
+                },
+                kontenProfil = { modifier ->
+                    ProfilSementara(
+                        modifier = modifier,
+                        onLogout = {
+                            navController.navigate(Rute.LOGIN) {
+                                popUpTo(navController.graph.id) { inclusive = true }
+                            }
+                        }
+                    )
                 }
             )
         }
     }
 }
 
-// SEMENTARA: nanti diganti BerandaScreen dengan bottom navigation
+// SEMENTARA: diganti DaftarAduanScreen & DaftarPengumumanScreen
 @Composable
-private fun BerandaSementara(
+private fun KontenSementara(teks: String, modifier: Modifier) {
+    Column(
+        modifier = modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(text = teks, textAlign = TextAlign.Center)
+    }
+}
+
+// SEMENTARA: diganti ProfilScreen
+@Composable
+private fun ProfilSementara(
+    modifier: Modifier,
     onLogout: () -> Unit,
     viewModel: AutentikasiViewModel = viewModel()
 ) {
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier.fillMaxSize(),
         verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("Login berhasil! (Beranda sementara)")
+        Text("Profil (langkah berikutnya)")
         Button(onClick = { viewModel.logout(onSelesai = onLogout) }) {
             Text("Keluar")
         }
