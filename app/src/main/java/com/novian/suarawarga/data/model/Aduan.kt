@@ -30,3 +30,5 @@ data class AduanBaru(
 
 // Kategori ini harus sama persis dengan constraint di tabel
 val daftarKategori = listOf("Infrastruktur", "Kebersihan", "Keamanan", "Pelayanan", "Lainnya")
+// Pilihan status yang tampil di layar Edit
+val daftarStatus = listOf("Dilaporkan", "Diproses", "Selesai")

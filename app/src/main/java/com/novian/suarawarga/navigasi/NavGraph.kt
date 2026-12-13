@@ -1,6 +1,7 @@
 package com.novian.suarawarga.navigasi
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Button
@@ -19,6 +20,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.navigation.navArgument
+import com.novian.suarawarga.ui.aduan.AduanViewModel
+import com.novian.suarawarga.ui.aduan.DaftarAduanScreen
+import com.novian.suarawarga.ui.aduan.DetailAduanScreen
+import com.novian.suarawarga.ui.aduan.EditAduanScreen
+import com.novian.suarawarga.ui.aduan.TambahAduanScreen
 import com.novian.suarawarga.ui.autentikasi.AutentikasiViewModel
 import com.novian.suarawarga.ui.autentikasi.LoginScreen
 import com.novian.suarawarga.ui.autentikasi.RegisterScreen
@@ -46,6 +53,13 @@ object Rute {
 
 
     const val PENGUMUMAN_SAYA = "pengumuman/saya"
+
+    // Fitur Aduan (Shevia)
+    const val TAMBAH_ADUAN = "tambah_aduan"
+    const val DETAIL_ADUAN = "detail_aduan/{id}"
+    const val EDIT_ADUAN = "edit_aduan/{id}"
+    fun detailAduan(id: Long) = "detail_aduan/$id"
+    fun editAduan(id: Long) = "edit_aduan/$id"
 }
 
 // Kunci untuk mengirim hasil antar screen lewat savedStateHandle
@@ -55,6 +69,9 @@ private const val KUNCI_PESAN_DETAIL = "pesan_detail"
 
 @Composable
 fun NavGraph(navController: NavHostController = rememberNavController()) {
+    // Satu ViewModel dipakai bersama oleh semua screen Aduan
+    val aduanViewModel: AduanViewModel = viewModel()
+
     NavHost(navController = navController, startDestination = Rute.SPLASH) {
 
         composable(Rute.SPLASH) {
@@ -107,7 +124,14 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
 
             BerandaScreen(
                 kontenAduan = { modifier ->
-                    KontenSementara("Daftar Aduan\n(dikerjakan Shevia)", modifier)
+                    // Daftar Aduan (Shevia), tampil sebagai tab di Beranda
+                    Box(modifier = modifier) {
+                        DaftarAduanScreen(
+                            viewModel = aduanViewModel,
+                            onTambahAduan = { navController.navigate(Rute.TAMBAH_ADUAN) },
+                            onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) }
+                        )
+                    }
                 },
                 kontenPengumuman = { modifier ->
                     DaftarPengumumanScreen(
@@ -134,6 +158,28 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                         }
                     )
                 }
+            )
+        }
+
+        // ---------- Fitur Aduan (Shevia) ----------
+        composable(Rute.TAMBAH_ADUAN) {
+            TambahAduanScreen(
+                viewModel = aduanViewModel,
+                onSelesai = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Rute.DETAIL_ADUAN,
+            arguments = listOf(navArgument("id") { type = NavType.LongType })
+        ) { entry ->
+            // MENERIMA id yang dikirim dari layar daftar
+            val id = entry.arguments?.getLong("id") ?: 0L
+            DetailAduanScreen(
+                id = id,
+                viewModel = aduanViewModel,
+                onKembali = { navController.popBackStack() },
+                onEdit = { navController.navigate(Rute.editAduan(it)) }
             )
         }
 
@@ -177,6 +223,18 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
             )
         }
 
+        composable(
+            route = Rute.EDIT_ADUAN,
+            arguments = listOf(navArgument("id") { type = NavType.LongType })
+        ) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0L
+            EditAduanScreen(
+                id = id,
+                viewModel = aduanViewModel,
+                onKembali = { navController.popBackStack() },
+                onSelesai = { navController.popBackStack() }
+            )
+        }
         composable(
             route = Rute.EDIT_PENGUMUMAN,
             arguments = listOf(navArgument("id") { type = NavType.LongType })
