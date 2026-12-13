@@ -33,18 +33,32 @@ import androidx.compose.ui.unit.dp
 import com.novian.suarawarga.data.model.Aduan
 import com.novian.suarawarga.data.model.daftarKategori
 import com.novian.suarawarga.ui.theme.SuaraWargaTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
 
 @Composable
 fun DaftarAduanScreen(
     viewModel: AduanViewModel,
     onTambahAduan: () -> Unit,
     onAduanDipilih: (Long) -> Unit,
-    onAduanSaya: () -> Unit = {}
+    onAduanSaya: () -> Unit = {},
+    pesanHasil: String? = null,            // Hasil yang dikirim balik dari TambahAduanScreen
+    onPesanDitampilkan: () -> Unit = {}
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     // Ambil data terbaru setiap kali layar ini ditampilkan
     LaunchedEffect(Unit) { viewModel.ambilDaftarAduan() }
+
+    // Saat menerima hasil dari TambahAduanScreen: tampilkan pesan
+    LaunchedEffect(pesanHasil) {
+        if (pesanHasil != null) {
+            snackbarHostState.showSnackbar(pesanHasil)
+            onPesanDitampilkan()
+        }
+    }
 
     DaftarAduanContent(
         uiState = uiState,
@@ -52,7 +66,8 @@ fun DaftarAduanScreen(
         onCobaLagi = viewModel::ambilDaftarAduan,
         onTambahAduan = onTambahAduan,
         onAduanDipilih = onAduanDipilih,
-        onAduanSaya = onAduanSaya
+        onAduanSaya = onAduanSaya,
+        snackbarHostState = snackbarHostState
     )
 }
 
@@ -63,9 +78,11 @@ fun DaftarAduanContent(
     onCobaLagi: () -> Unit,
     onTambahAduan: () -> Unit,
     onAduanDipilih: (Long) -> Unit,
-    onAduanSaya: () -> Unit = {}
+    onAduanSaya: () -> Unit = {},
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() }
 ) {
     Scaffold(
+        snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             FloatingActionButton(onClick = onTambahAduan) {
                 Text("+", style = MaterialTheme.typography.headlineMedium)

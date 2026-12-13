@@ -72,8 +72,9 @@ object Rute {
 private const val KUNCI_EMAIL_TERDAFTAR = "email_terdaftar"
 private const val KUNCI_PESAN_PENGUMUMAN = "pesan_pengumuman"
 private const val KUNCI_PESAN_DETAIL = "pesan_detail"
-
 private const val KUNCI_PESAN_PROFIL = "pesan_profil"
+
+private const val KUNCI_PESAN_ADUAN = "pesan_aduan"
 
 @Composable
 fun NavGraph(navController: NavHostController = rememberNavController()) {
@@ -134,6 +135,10 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 .getStateFlow<String?>(KUNCI_PESAN_PROFIL, null)
                 .collectAsState()
 
+            val pesanAduan by entry.savedStateHandle
+                .getStateFlow<String?>(KUNCI_PESAN_ADUAN, null)
+                .collectAsState()
+
             BerandaScreen(
                 kontenAduan = { modifier ->
                     // Daftar Aduan (Shevia), tampil sebagai tab di Beranda
@@ -142,7 +147,9 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                             viewModel = aduanViewModel,
                             onTambahAduan = { navController.navigate(Rute.TAMBAH_ADUAN) },
                             onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) },
-                            onAduanSaya = { navController.navigate(Rute.ADUAN_SAYA) }
+                            onAduanSaya = { navController.navigate(Rute.ADUAN_SAYA) },
+                            pesanHasil = pesanAduan,
+                            onPesanDitampilkan = { entry.savedStateHandle[KUNCI_PESAN_ADUAN] = null }
                         )
                     }
                 },
@@ -183,7 +190,13 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
         composable(Rute.TAMBAH_ADUAN) {
             TambahAduanScreen(
                 viewModel = aduanViewModel,
-                onSelesai = { navController.popBackStack() }
+                onSelesai = { pesan ->
+                    // MENGIRIM hasil ke Beranda (tab Aduan), lalu kembali
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(KUNCI_PESAN_ADUAN, pesan)
+                    navController.popBackStack()
+                }
             )
         }
 

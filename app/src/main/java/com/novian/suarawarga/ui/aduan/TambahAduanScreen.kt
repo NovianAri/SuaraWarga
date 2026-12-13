@@ -42,7 +42,7 @@ import com.novian.suarawarga.data.model.daftarKategori
 @Composable
 fun TambahAduanScreen(
     viewModel: AduanViewModel,
-    onSelesai: () -> Unit
+    onSelesai: (pesan: String) -> Unit   // Mengirim hasil kembali ke DaftarAduanScreen
 ) {
     val uiState by viewModel.uiState.collectAsState()
 
@@ -65,7 +65,7 @@ fun TambahAduanScreen(
     LaunchedEffect(uiState.berhasilTambah) {
         if (uiState.berhasilTambah) {
             viewModel.resetStatus()
-            onSelesai()
+            onSelesai("Aduan berhasil dikirim")
         }
     }
 
