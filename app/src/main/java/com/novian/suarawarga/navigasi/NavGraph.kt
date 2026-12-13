@@ -14,16 +14,21 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.novian.suarawarga.ui.autentikasi.AutentikasiViewModel
 import com.novian.suarawarga.ui.autentikasi.LoginScreen
 import com.novian.suarawarga.ui.autentikasi.RegisterScreen
 import com.novian.suarawarga.ui.autentikasi.SplashScreen
 import com.novian.suarawarga.ui.beranda.BerandaScreen
 import com.novian.suarawarga.ui.pengumuman.DaftarPengumumanScreen
+import com.novian.suarawarga.ui.pengumuman.DetailPengumumanScreen
 import com.novian.suarawarga.ui.pengumuman.TambahPengumumanScreen
+import com.novian.suarawarga.ui.pengumuman.EditPengumumanScreen
+import com.novian.suarawarga.ui.pengumuman.PengumumanSayaScreen
 
 object Rute {
     const val SPLASH = "splash"
@@ -31,11 +36,22 @@ object Rute {
     const val REGISTER = "register"
     const val BERANDA = "beranda"
     const val TAMBAH_PENGUMUMAN = "pengumuman/tambah"
+    const val DETAIL_PENGUMUMAN = "pengumuman/detail/{id}"   // {id} = argumen navigasi
+
+    fun detailPengumuman(id: Long) = "pengumuman/detail/$id"
+
+    const val EDIT_PENGUMUMAN = "pengumuman/edit/{id}"
+
+    fun editPengumuman(id: Long) = "pengumuman/edit/$id"
+
+
+    const val PENGUMUMAN_SAYA = "pengumuman/saya"
 }
 
 // Kunci untuk mengirim hasil antar screen lewat savedStateHandle
 private const val KUNCI_EMAIL_TERDAFTAR = "email_terdaftar"
 private const val KUNCI_PESAN_PENGUMUMAN = "pesan_pengumuman"
+private const val KUNCI_PESAN_DETAIL = "pesan_detail"
 
 @Composable
 fun NavGraph(navController: NavHostController = rememberNavController()) {
@@ -85,7 +101,6 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
         }
 
         composable(Rute.BERANDA) { entry ->
-            // MENERIMA hasil dari Tambah/Edit/Hapus Pengumuman
             val pesanPengumuman by entry.savedStateHandle
                 .getStateFlow<String?>(KUNCI_PESAN_PENGUMUMAN, null)
                 .collectAsState()
@@ -101,9 +116,12 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                         onPesanDitampilkan = {
                             entry.savedStateHandle[KUNCI_PESAN_PENGUMUMAN] = null
                         },
-                        onBukaDetail = { /* diisi di langkah Detail */ },
+                        onBukaDetail = { id ->
+                            // MENGIRIM id ke DetailPengumumanScreen
+                            navController.navigate(Rute.detailPengumuman(id))
+                        },
                         onTambah = { navController.navigate(Rute.TAMBAH_PENGUMUMAN) },
-                        onKePengumumanSaya = { /* diisi di langkah PengumumanSaya */ }
+                        onKePengumumanSaya = { navController.navigate(Rute.PENGUMUMAN_SAYA) }
                     )
                 },
                 kontenProfil = { modifier ->
@@ -122,13 +140,69 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
         composable(Rute.TAMBAH_PENGUMUMAN) {
             TambahPengumumanScreen(
                 onBerhasil = { pesan ->
-                    // MENGIRIM hasil ke Beranda (tab Pengumuman), lalu kembali
                     navController.previousBackStackEntry
                         ?.savedStateHandle
                         ?.set(KUNCI_PESAN_PENGUMUMAN, pesan)
                     navController.popBackStack()
                 },
                 onBatal = { navController.popBackStack() }
+            )
+        }
+
+        composable(
+            route = Rute.DETAIL_PENGUMUMAN,
+            arguments = listOf(navArgument("id") { type = NavType.LongType })
+        ) { entry ->
+            // MENERIMA id dari DaftarPengumumanScreen
+            val id = entry.arguments?.getLong("id") ?: 0L
+            val pesanDariEdit by entry.savedStateHandle
+                .getStateFlow<String?>(KUNCI_PESAN_DETAIL, null)
+                .collectAsState()
+
+            DetailPengumumanScreen(
+                id = id,
+                pesanHasil = pesanDariEdit,
+                onPesanDitampilkan = { entry.savedStateHandle[KUNCI_PESAN_DETAIL] = null },
+                onKembali = { navController.popBackStack() },
+                onEdit = { idPengumuman ->
+                    navController.navigate(Rute.editPengumuman(idPengumuman))
+                },
+                onBerhasilDihapus = { pesan ->
+                    // Detail bisa dibuka dari Daftar ATAU dari Pengumuman Saya,
+                    // jadi Beranda selalu diberi tahu agar daftarnya dimuat ulang
+                    navController.getBackStackEntry(Rute.BERANDA)
+                        .savedStateHandle[KUNCI_PESAN_PENGUMUMAN] = pesan
+                    navController.popBackStack()
+                }
+            )
+        }
+
+        composable(
+            route = Rute.EDIT_PENGUMUMAN,
+            arguments = listOf(navArgument("id") { type = NavType.LongType })
+        ) { entry ->
+            val id = entry.arguments?.getLong("id") ?: 0L
+
+            EditPengumumanScreen(
+                id = id,
+                onBerhasil = { pesan ->
+                    // MENGIRIM hasil ke DetailPengumumanScreen
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(KUNCI_PESAN_DETAIL, pesan)
+                    // Beri tahu juga daftar di Beranda agar dimuat ulang saat pengguna kembali
+                    navController.getBackStackEntry(Rute.BERANDA)
+                        .savedStateHandle[KUNCI_PESAN_PENGUMUMAN] = pesan
+                    navController.popBackStack()
+                },
+                onBatal = { navController.popBackStack() }
+            )
+        }
+
+        composable(Rute.PENGUMUMAN_SAYA) {
+            PengumumanSayaScreen(
+                onKembali = { navController.popBackStack() },
+                onBukaDetail = { id -> navController.navigate(Rute.detailPengumuman(id)) }
             )
         }
     }
