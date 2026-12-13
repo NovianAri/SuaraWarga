@@ -5,6 +5,7 @@ import com.novian.suarawarga.data.model.AduanBaru
 import com.novian.suarawarga.data.remote.Supabase
 import io.github.jan.supabase.postgrest.from
 import io.github.jan.supabase.postgrest.query.Order
+import io.github.jan.supabase.auth.auth
 
 // Satu-satunya tempat yang berbicara langsung dengan tabel aduan
 class AduanRepository {
@@ -24,6 +25,28 @@ class AduanRepository {
     // Create
     suspend fun tambahAduan(aduan: AduanBaru) {
         Supabase.client.from("aduan").insert(aduan)
+    }
+
+    fun idPenggunaSaya(): String? = Supabase.client.auth.currentUserOrNull()?.id
+
+    // Update. Dengan RLS, hanya aduan milik sendiri yang benar-benar berubah
+    suspend fun ubahAduan(
+        id: Long,
+        judul: String,
+        deskripsi: String,
+        kategori: String,
+        lokasi: String,
+        status: String
+    ) {
+        Supabase.client.from("aduan").update({
+            set("judul", judul)
+            set("deskripsi", deskripsi)
+            set("kategori", kategori)
+            set("lokasi", lokasi)
+            set("status", status)
+        }) {
+            filter { eq("id", id) }
+        }
     }
 
     // Delete. Dengan RLS, hanya aduan milik sendiri yang benar-benar terhapus
