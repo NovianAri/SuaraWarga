@@ -31,7 +31,7 @@ import com.novian.suarawarga.ui.autentikasi.RegisterScreen
 import com.novian.suarawarga.ui.autentikasi.SplashScreen
 import com.novian.suarawarga.ui.beranda.BerandaScreen
 import com.novian.suarawarga.ui.pengumuman.DaftarPengumumanScreen
-
+import com.novian.suarawarga.ui.aduan.AduanSayaScreen
 
 object Rute {
     const val SPLASH = "splash"
@@ -45,6 +45,7 @@ object Rute {
     const val EDIT_ADUAN = "edit_aduan/{id}"
     fun detailAduan(id: Long) = "detail_aduan/$id"
     fun editAduan(id: Long) = "edit_aduan/$id"
+    const val ADUAN_SAYA = "aduan_saya"
 }
 
 private const val KUNCI_EMAIL_TERDAFTAR = "email_terdaftar"
@@ -107,7 +108,8 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                         DaftarAduanScreen(
                             viewModel = aduanViewModel,
                             onTambahAduan = { navController.navigate(Rute.TAMBAH_ADUAN) },
-                            onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) }
+                            onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) },
+                            onAduanSaya = { navController.navigate(Rute.ADUAN_SAYA) }
                         )
                     }
                 },
@@ -164,6 +166,14 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 viewModel = aduanViewModel,
                 onKembali = { navController.popBackStack() },
                 onSelesai = { navController.popBackStack() }
+            )
+        }
+
+        composable(Rute.ADUAN_SAYA) {
+            AduanSayaScreen(
+                viewModel = aduanViewModel,
+                onKembali = { navController.popBackStack() },
+                onAduanDipilih = { id -> navController.navigate(Rute.detailAduan(id)) }
             )
         }
     }
