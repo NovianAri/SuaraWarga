@@ -23,14 +23,18 @@ data class AduanUiState(
     val daftarAduan: List<Aduan> = emptyList(),
     val kategoriDipilih: String? = null,   // null berarti Semua
     val pesanError: String? = null,
-    val berhasilTambah: Boolean = false
+    val berhasilTambah: Boolean = false,
+    val aduanTerpilih: Aduan? = null,
+    val sedangMemuatDetail: Boolean = false,
+    val idPengguna: String? = null,
+    val berhasilUbah: Boolean = false
 )
 
 class AduanViewModel(application: Application) : AndroidViewModel(application) {
 
     private val repository = AduanRepository()
 
-    private val _uiState = MutableStateFlow(AduanUiState())
+    private val _uiState = MutableStateFlow(AduanUiState(idPengguna = repository.idPenggunaSaya()))
     val uiState: StateFlow<AduanUiState> = _uiState.asStateFlow()
 
     fun ambilDaftarAduan() {
@@ -48,6 +52,25 @@ class AduanViewModel(application: Application) : AndroidViewModel(application) {
     fun pilihKategori(kategori: String?) {
         _uiState.update { it.copy(kategoriDipilih = kategori) }
         ambilDaftarAduan()
+    }
+
+    fun ambilDetailAduan(id: Long) {
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    sedangMemuatDetail = true,
+                    aduanTerpilih = null,
+                    pesanError = null,
+                    idPengguna = repository.idPenggunaSaya()
+                )
+            }
+            try {
+                val hasil = repository.ambilAduan(id)
+                _uiState.update { it.copy(sedangMemuatDetail = false, aduanTerpilih = hasil) }
+            } catch (e: Exception) {
+                _uiState.update { it.copy(sedangMemuatDetail = false, pesanError = pesanRamah(e)) }
+            }
+        }
     }
 
     fun tambahAduan(
@@ -79,6 +102,30 @@ class AduanViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun ubahAduan(
+        id: Long,
+        judul: String,
+        deskripsi: String,
+        kategori: String,
+        lokasi: String,
+        status: String
+    ) {
+        if (judul.isBlank() || deskripsi.isBlank() || kategori.isBlank() || lokasi.isBlank()) {
+            _uiState.update { it.copy(pesanError = "Judul, deskripsi, kategori, dan lokasi wajib diisi") }
+            return
+        }
+        viewModelScope.launch {
+            _uiState.update { it.copy(sedangMengirim = true, pesanError = null) }
+            try {
+                repository.ubahAduan(id, judul.trim(), deskripsi.trim(), kategori, lokasi.trim(), status)
+                _uiState.update { it.copy(sedangMengirim = false, berhasilUbah = true) }
+                ambilDaftarAduan()
+            } catch (e: Exception) {
+                _uiState.update { it.copy(sedangMengirim = false, pesanError = pesanRamah(e)) }
+            }
+        }
+    }
+
     fun hapusAduan(id: Long, onSelesai: () -> Unit) {
         viewModelScope.launch {
             try {
@@ -87,13 +134,14 @@ class AduanViewModel(application: Application) : AndroidViewModel(application) {
                 onSelesai()
             } catch (e: Exception) {
                 _uiState.update { it.copy(pesanError = pesanRamah(e)) }
+                _uiState.update { it.copy(aduanTerpilih = null) }
             }
         }
     }
 
     // Dipanggil setelah UI selesai menangani status berhasil agar tidak terpicu dua kali
     fun resetStatus() {
-        _uiState.update { it.copy(berhasilTambah = false, pesanError = null) }
+        _uiState.update { it.copy(berhasilTambah = false, berhasilUbah = false, pesanError = null) }
     }
 
     private suspend fun bacaBytes(uri: Uri): ByteArray = withContext(Dispatchers.IO) {
