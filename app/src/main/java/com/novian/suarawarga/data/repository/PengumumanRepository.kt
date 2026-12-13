@@ -18,11 +18,22 @@ class PengumumanRepository {
     fun idPenggunaSaatIni(): String? = Supabase.client.auth.currentUserOrNull()?.id
 
     // R: daftar pengumuman, bisa difilter per kategori (null = semua)
-    suspend fun ambilSemua(kategori: String? = null): List<Pengumuman> =
-        tabel().select(kolom) {
-            if (kategori != null) filter { eq("kategori", kategori) }
+    // R: daftar pengumuman, bisa difilter per kategori (null = semua)
+    // dan dicari berdasarkan kata kunci di judul ATAU isi (tidak peka huruf besar/kecil)
+    suspend fun ambilSemua(kategori: String? = null, kataKunci: String = ""): List<Pengumuman> {
+        // Buang karakter yang punya arti khusus di filter PostgREST
+        val kata = kataKunci.trim().replace(Regex("""[,()%*\\]"""), "")
+        return tabel().select(kolom) {
+            filter {
+                if (kategori != null) eq("kategori", kategori)
+                if (kata.isNotEmpty()) or {
+                    ilike("judul", "%$kata%")
+                    ilike("isi", "%$kata%")
+                }
+            }
             order("dibuat_pada", Order.DESCENDING)
         }.decodeList()
+    }
 
     // R: hanya pengumuman buatan pengguna yang sedang login
     suspend fun ambilMilikSaya(): List<Pengumuman> {

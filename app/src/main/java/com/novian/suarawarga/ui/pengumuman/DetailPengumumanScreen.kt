@@ -21,10 +21,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.novian.suarawarga.ui.komponen.AvatarInisial
@@ -34,9 +36,12 @@ import com.novian.suarawarga.ui.komponen.InfoKecil
 import com.novian.suarawarga.ui.komponen.KartuSuara
 import com.novian.suarawarga.ui.komponen.TampilanError
 import com.novian.suarawarga.ui.komponen.TampilanMemuat
+import com.novian.suarawarga.ui.komponen.TombolGaris
 import com.novian.suarawarga.ui.komponen.TombolIkon
 import com.novian.suarawarga.ui.komponen.formatTanggal
+import com.novian.suarawarga.ui.komponen.labelHitungMundur
 import dev.vicart.compose.material.symbols.MaterialSymbols
+import kotlinx.coroutines.launch
 
 @Composable
 fun DetailPengumumanScreen(
@@ -50,6 +55,8 @@ fun DetailPengumumanScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var tampilkanKonfirmasiHapus by rememberSaveable { mutableStateOf(false) }
 
     // Muat detail hanya jika belum ada (tidak diulang saat layar dirotasi)
@@ -79,20 +86,28 @@ fun DetailPengumumanScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
             BarAtas(judul = "Pengumuman", onKiri = onKembali) {
-                // Edit & Hapus hanya untuk pembuat pengumuman
-                if (pengumuman != null && viewModel.adalahMilikSaya(pengumuman)) {
+                if (pengumuman != null) {
+                    // Bagikan: tersedia untuk semua pengguna
                     TombolIkon(
-                        ikon = MaterialSymbols.EDIT,
-                        deskripsi = "Edit pengumuman",
-                        onKlik = { onEdit(pengumuman.id) }
+                        ikon = MaterialSymbols.SHARE,
+                        deskripsi = "Bagikan pengumuman",
+                        onKlik = { bagikanPengumuman(context, pengumuman) }
                     )
-                    TombolIkon(
-                        ikon = MaterialSymbols.DELETE,
-                        deskripsi = "Hapus pengumuman",
-                        warna = MaterialTheme.colorScheme.error,
-                        aktif = !uiState.sedangMenyimpan,
-                        onKlik = { tampilkanKonfirmasiHapus = true }
-                    )
+                    // Edit & Hapus hanya untuk pembuat pengumuman
+                    if (viewModel.adalahMilikSaya(pengumuman)) {
+                        TombolIkon(
+                            ikon = MaterialSymbols.EDIT,
+                            deskripsi = "Edit pengumuman",
+                            onKlik = { onEdit(pengumuman.id) }
+                        )
+                        TombolIkon(
+                            ikon = MaterialSymbols.DELETE,
+                            deskripsi = "Hapus pengumuman",
+                            warna = MaterialTheme.colorScheme.error,
+                            aktif = !uiState.sedangMenyimpan,
+                            onKlik = { tampilkanKonfirmasiHapus = true }
+                        )
+                    }
                 }
             }
         }
@@ -127,10 +142,31 @@ fun DetailPengumumanScreen(
                         )
                     }
 
-                    pengumuman.tanggalKegiatan?.let {
+                    pengumuman.tanggalKegiatan?.let { tanggal ->
+                        val hitungMundur = labelHitungMundur(tanggal)
                         KartuSuara {
                             InfoKecil(ikon = MaterialSymbols.CALENDAR_MONTH, teks = "Tanggal kegiatan")
-                            Text(formatTanggal(it), style = MaterialTheme.typography.titleMedium)
+                            Text(formatTanggal(tanggal), style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                text = hitungMundur ?: "Kegiatan sudah berlangsung",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (hitungMundur != null) MaterialTheme.colorScheme.tertiary
+                                else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            // Simpan ke kalender hanya untuk agenda yang belum lewat
+                            if (hitungMundur != null) {
+                                TombolGaris(
+                                    teks = "Simpan ke kalender",
+                                    ikon = MaterialSymbols.EVENT,
+                                    onKlik = {
+                                        if (!simpanKeKalender(context, pengumuman)) {
+                                            scope.launch {
+                                                snackbarHostState.showSnackbar("Aplikasi kalender tidak ditemukan")
+                                            }
+                                        }
+                                    }
+                                )
+                            }
                         }
                     }
 
