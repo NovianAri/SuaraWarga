@@ -23,16 +23,19 @@ import com.novian.suarawarga.ui.autentikasi.RegisterScreen
 import com.novian.suarawarga.ui.autentikasi.SplashScreen
 import com.novian.suarawarga.ui.beranda.BerandaScreen
 import com.novian.suarawarga.ui.pengumuman.DaftarPengumumanScreen
-
+import com.novian.suarawarga.ui.pengumuman.TambahPengumumanScreen
 
 object Rute {
     const val SPLASH = "splash"
     const val LOGIN = "login"
     const val REGISTER = "register"
     const val BERANDA = "beranda"
+    const val TAMBAH_PENGUMUMAN = "pengumuman/tambah"
 }
 
+// Kunci untuk mengirim hasil antar screen lewat savedStateHandle
 private const val KUNCI_EMAIL_TERDAFTAR = "email_terdaftar"
+private const val KUNCI_PESAN_PENGUMUMAN = "pesan_pengumuman"
 
 @Composable
 fun NavGraph(navController: NavHostController = rememberNavController()) {
@@ -81,7 +84,12 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
             )
         }
 
-        composable(Rute.BERANDA) {
+        composable(Rute.BERANDA) { entry ->
+            // MENERIMA hasil dari Tambah/Edit/Hapus Pengumuman
+            val pesanPengumuman by entry.savedStateHandle
+                .getStateFlow<String?>(KUNCI_PESAN_PENGUMUMAN, null)
+                .collectAsState()
+
             BerandaScreen(
                 kontenAduan = { modifier ->
                     KontenSementara("Daftar Aduan\n(dikerjakan Shevia)", modifier)
@@ -89,8 +97,12 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 kontenPengumuman = { modifier ->
                     DaftarPengumumanScreen(
                         modifier = modifier,
+                        pesanHasil = pesanPengumuman,
+                        onPesanDitampilkan = {
+                            entry.savedStateHandle[KUNCI_PESAN_PENGUMUMAN] = null
+                        },
                         onBukaDetail = { /* diisi di langkah Detail */ },
-                        onTambah = { /* diisi di langkah berikutnya */ },
+                        onTambah = { navController.navigate(Rute.TAMBAH_PENGUMUMAN) },
                         onKePengumumanSaya = { /* diisi di langkah PengumumanSaya */ }
                     )
                 },
@@ -106,10 +118,23 @@ fun NavGraph(navController: NavHostController = rememberNavController()) {
                 }
             )
         }
+
+        composable(Rute.TAMBAH_PENGUMUMAN) {
+            TambahPengumumanScreen(
+                onBerhasil = { pesan ->
+                    // MENGIRIM hasil ke Beranda (tab Pengumuman), lalu kembali
+                    navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.set(KUNCI_PESAN_PENGUMUMAN, pesan)
+                    navController.popBackStack()
+                },
+                onBatal = { navController.popBackStack() }
+            )
+        }
     }
 }
 
-// SEMENTARA: diganti DaftarAduanScreen & DaftarPengumumanScreen
+// SEMENTARA: diganti DaftarAduanScreen
 @Composable
 private fun KontenSementara(teks: String, modifier: Modifier) {
     Column(
